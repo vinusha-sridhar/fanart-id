@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FanArt ID: which Jujutsu Kaisen character is this?</title>
+<meta name="description" content="Upload a Jujutsu Kaisen fan-art image and see whether it shows Gojo, Itadori, Megumi or Nobara. Runs entirely in your browser.">
+<style>
+  :root{
+    --bg:#f6f5f9; --card:#ffffff; --ink:#1d1b26; --muted:#5d5a6b; --line:#e2dfea;
+    --accent:#4b33c4; --accent-soft:#ece8fb; --warn:#a23b12; --warn-soft:#fdeee7; --ok:#1f6f4a;
+    --radius:14px; --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+  main{max-width:640px;margin:0 auto;padding:28px 18px 40px}
+  h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px;letter-spacing:-0.01em}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  h2{font-size:1.05rem;margin:0 0 8px}
+  ol{margin:0;padding-left:1.25em} li{margin:2px 0}
+  .status{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(--muted)}
+  .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar>span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  .status.ready{color:var(--ok)} .status.ready .bar{display:none}
+  .drop{display:block;border:2px dashed #c9c3dd;border-radius:var(--radius);padding:22px;text-align:center;cursor:pointer;background:#fbfaff}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop strong{display:block;font-size:1.05rem;color:var(--accent)}
+  .drop small{color:var(--muted)}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+  .drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+  .error{display:none;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:12px 14px;margin-top:14px;font-weight:600}
+  .error.show{display:block}
+  #result{display:none} #result.show{display:block}
+  .result-top{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  #preview{width:132px;height:132px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#eee}
+  .answer-label{font-size:.85rem;color:var(--muted);margin:0}
+  #answer{font-size:1.5rem;font-weight:700;margin:2px 0 4px;line-height:1.2}
+  #answer.unsure{color:var(--warn)}
+  #answer-note{margin:0;color:var(--muted);font-size:.92rem}
+  .rows{margin-top:16px}
+  .row{display:grid;grid-template-columns:9.5em 1fr 3.2em;gap:10px;align-items:center;margin:7px 0;font-size:.95rem}
+  .row .track{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+  .row .fill{height:100%;background:#9b8ee0;border-radius:99px}
+  .row.top .fill{background:var(--accent)} .row.top{font-weight:700}
+  .row .pct{text-align:right;font-variant-numeric:tabular-nums}
+  dl{margin:0} dt{font-weight:700;margin-top:8px} dd{margin:2px 0 0}
+  .privacy{border-left:4px solid var(--accent);background:var(--accent-soft)}
+  footer{color:var(--muted);font-size:.82rem;margin-top:22px}
+  footer a{color:var(--accent)}
+  @media (max-width:420px){ h1{font-size:1.45rem} .row{grid-template-columns:7.6em 1fr 3em;font-size:.9rem} #preview{width:104px;height:104px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>FanArt ID</h1>
+  <p class="sub">Which Jujutsu Kaisen character is in this fan art? Gojo, Itadori, Megumi or Nobara.</p>
+
+  <section class="card">
+    <h2>How to use it</h2>
+    <ol>
+      <li>Wait for the model to finish loading (first visit only).</li>
+      <li>Pick or drop one fan-art image (JPG or PNG).</li>
+      <li>Read the answer and the percent for all 5 groups.</li>
+    </ol>
+    <p id="status" class="status" role="status" aria-live="polite" style="margin:14px 0 0">
+      <span id="status-text">Loading the AI model (about 111 MB, only the first time)...</span>
+      <span class="bar" aria-hidden="true"><span id="status-bar"></span></span>
+    </p>
+  </section>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <strong>Choose a fan-art image</strong>
+      <small>or drag it here</small>
+      <input type="file" id="file" accept="image/*,.png,.jpg,.jpeg">
+    </label>
+    <div id="error" class="error" role="alert"></div>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <div class="result-top">
+      <img id="preview" alt="The image you picked">
+      <div>
+        <p class="answer-label">Answer</p>
+        <p id="answer"></p>
+        <p id="answer-note"></p>
+      </div>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="card">
+    <h2>What the answers mean</h2>
+    <dl>
+      <dt>A character name</dt><dd>The model is at least 50% sure it's that character.</dd>
+      <dt>Not sure</dt><dd>No group reached 50%, so the app doesn't guess. This can happen with unusual art styles or images that aren't fan art.</dd>
+      <dt>Other character</dt><dd>The image looks more like a different JJK character than my 4. This group was trained on Aoi Todo only, so it doesn't catch every other character.</dd>
+    </dl>
+  </section>
+
+  <section class="card privacy">
+    <h2>Your image stays on your device</h2>
+    <p style="margin:0">The AI model runs inside this page in your browser. Your image is never uploaded or saved anywhere. The page only downloads the model and a free code library.</p>
+    <p style="margin:.5em 0 0">Please don't upload photos of real people or images with personal information, like names or addresses. Upload fan art only.</p>
+  </section>
+
+  <footer>
+    <p>CS 160 Intro to AI capstone project. Model: ConvNeXt-Tiny (pretrained on ImageNet, from PyTorch torchvision), fine-tuned on the Jujutsu Kaisen Character Dataset by angelirodriguez on Kaggle (MIT license). It passed 32 of my 40 Creative Commons fan-art tests (80%) and works worse on sketches, chibi and ink art. Runs with <a href="https://onnxruntime.ai/" rel="noopener">ONNX Runtime Web</a>.</p>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script>
+(() => {
+  const CLASSES = ['Megumi Fushiguro', 'Nobara Kugisaki', 'Other character', 'Satoru Gojo', 'Yuji Itadori'];
+  const NOT_SURE = 0.50;
+  const PARTS = [1, 2, 3, 4, 5].map(i => `model/fanart_id_v4.onnx.part${i}`);
+  const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+  const BAD_FILE = "That file isn't an image I can read. Please upload a JPG or PNG fan-art image.";
+  const $ = id => document.getElementById(id);
+
+  // ---- load the model (5 parts, joined back into one file) ----
+  async function loadModel() {
+    if (!window.ort) throw new Error('lib');
+    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+    const heads = await Promise.all(PARTS.map(p => fetch(p)));
+    if (heads.some(r => !r.ok)) throw new Error('model');
+    const sizes = heads.map(r => Number(r.headers.get('content-length')) || 0);
+    const known = sizes.every(s => s > 0);
+    let total = sizes.reduce((a, b) => a + b, 0), got = 0;
+    const chunks = [];
+    for (const r of heads) {
+      const reader = r.body.getReader(), parts = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        if (known) { const pct = Math.round(got / total * 100); $('status-bar').style.width = pct + '%'; $('status-text').textContent = `Loading the AI model (about 111 MB, only the first time)... ${pct}%`; }
+      }
+      chunks.push(...parts);
+    }
+    const buf = new Uint8Array(got); let off = 0;
+    for (const c of chunks) { buf.set(c, off); off += c.length; }
+    $('status-text').textContent = 'Starting the AI model...';
+    return ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  }
+
+  // ---- same preprocessing as my notebook: Resize(256) like PIL bilinear, CenterCrop(224), normalize ----
+  function coeffs(inSize, outSize) {           // Pillow's bilinear (antialiased) resampling weights
+    const PB = 22, scale = inSize / outSize, fs = Math.max(scale, 1), support = fs, ss = 1 / fs;
+    const out = [];
+    for (let xx = 0; xx < outSize; xx++) {
+      const center = (xx + 0.5) * scale;
+      const xmin = Math.max(Math.trunc(center - support + 0.5), 0);
+      const xmax = Math.min(Math.trunc(center + support + 0.5), inSize) - xmin;
+      const k = []; let sum = 0;
+      for (let x = 0; x < xmax; x++) { let t = Math.abs((x + xmin - center + 0.5) * ss); const w = t < 1 ? 1 - t : 0; k.push(w); sum += w; }
+      out.push({ xmin, k: k.map(w => { const v = (sum ? w / sum : 0) * (1 << PB); return v < 0 ? Math.trunc(v - 0.5) : Math.trunc(v + 0.5); }) });
+    }
+    return out;
+  }
+  const clip8 = s => { const v = Math.floor(s / 4194304); return v < 0 ? 0 : v > 255 ? 255 : v; };   // >> 22
+  function resample(src, w, h, nw, nh) {        // src: Uint8 RGB (3 per px). Horizontal pass, then vertical (like Pillow)
+    let cur = src, cw = w;
+    if (nw !== w) {
+      const cx = coeffs(w, nw), tmp = new Uint8Array(nw * h * 3);
+      for (let y = 0; y < h; y++) for (let xx = 0; xx < nw; xx++) {
+        const { xmin, k } = cx[xx]; let r = 2097152, g = 2097152, b = 2097152;
+        for (let i = 0; i < k.length; i++) { const p = (y * w + xmin + i) * 3; r += cur[p] * k[i]; g += cur[p + 1] * k[i]; b += cur[p + 2] * k[i]; }
+        const q = (y * nw + xx) * 3; tmp[q] = clip8(r); tmp[q + 1] = clip8(g); tmp[q + 2] = clip8(b);
+      }
+      cur = tmp; cw = nw;
+    }
+    if (nh !== h) {
+      const cy = coeffs(h, nh), tmp = new Uint8Array(cw * nh * 3);
+      for (let yy = 0; yy < nh; yy++) { const { xmin, k } = cy[yy];
+        for (let x = 0; x < cw; x++) { let r = 2097152, g = 2097152, b = 2097152;
+          for (let i = 0; i < k.length; i++) { const p = ((xmin + i) * cw + x) * 3; r += cur[p] * k[i]; g += cur[p + 1] * k[i]; b += cur[p + 2] * k[i]; }
+          const q = (yy * cw + x) * 3; tmp[q] = clip8(r); tmp[q + 1] = clip8(g); tmp[q + 2] = clip8(b); } }
+      cur = tmp;
+    }
+    return cur;
+  }
+  const pyRound = v => { const f = Math.floor(v), d = v - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
+
+  async function toTensor(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+    catch (e) { throw new Error('bad'); }
+    const w = bmp.width, h = bmp.height;
+    if (!w || !h) throw new Error('bad');
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
+    ctx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+    const rgba = ctx.getImageData(0, 0, w, h).data, rgb = new Uint8Array(w * h * 3);
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2]; }
+    let nw, nh;                                   // torchvision Resize(256): short side 256, long side int(256*long/short)
+    if (w <= h) { nw = 256; nh = Math.trunc(256 * h / w); } else { nh = 256; nw = Math.trunc(256 * w / h); }
+    const rs = resample(rgb, w, h, nw, nh);
+    const top = pyRound((nh - 224) / 2), left = pyRound((nw - 224) / 2);
+    const data = new Float32Array(3 * 224 * 224);
+    for (let y = 0; y < 224; y++) for (let x = 0; x < 224; x++) {
+      const p = ((y + top) * nw + (x + left)) * 3, q = y * 224 + x;
+      for (let c = 0; c < 3; c++) data[c * 50176 + q] = (rs[p + c] / 255 - MEAN[c]) / STD[c];
+    }
+    return new ort.Tensor('float32', data, [1, 3, 224, 224]);
+  }
+
+  let session = null;
+  const ready = loadModel().then(s => {
+    session = s;
+    const st = $('status'); st.classList.add('ready'); $('status-text').textContent = 'Ready. Pick an image.';
+    return s;
+  }).catch(err => {
+    $('status-text').textContent = 'The AI model could not load. Check your internet connection and refresh the page.';
+    throw err;
+  });
+
+  async function predictFile(file) {
+    await ready;
+    const out = await session.run({ input: await toTensor(file) });
+    const logits = Array.from(out.logits.data), m = Math.max(...logits);
+    const ex = logits.map(v => Math.exp(v - m)), sum = ex.reduce((a, b) => a + b, 0);
+    const ranked = CLASSES.map((name, i) => ({ name, p: ex[i] / sum })).sort((a, b) => b.p - a.p);
+    let answer = ranked[0].p >= NOT_SURE ? ranked[0].name : 'not sure';
+    if (answer === 'Other character') answer = 'other character';
+    return { answer, ranked };
+  }
+  window.fanart = { ready, predictFile };       // also used by my automated tests
+
+  function showError(msg) { const e = $('error'); e.textContent = msg; e.classList.add('show'); $('result').classList.remove('show'); }
+  async function handle(file) {
+    $('error').classList.remove('show');
+    if (!file) return;
+    const isImg = !file.type || file.type.startsWith('image/');
+    if (!isImg) return showError(BAD_FILE);
+    if (!session) $('status-text').textContent = 'Still loading the AI model. Your image will be checked as soon as it is ready...';
+    let res;
+    try { res = await predictFile(file); }
+    catch (e) { return showError(e.message === 'bad' ? BAD_FILE : 'Something went wrong while checking the image. Please refresh the page and try again.'); }
+    const url = URL.createObjectURL(file); const img = $('preview');
+    img.onload = () => URL.revokeObjectURL(url); img.src = url;
+    const a = $('answer'); a.textContent = res.answer === 'not sure' ? 'Not sure' : res.answer === 'other character' ? 'Other character' : res.answer;
+    a.classList.toggle('unsure', res.answer === 'not sure');
+    $('answer-note').textContent = res.answer === 'not sure'
+      ? `No group reached 50%. The top guess was ${res.ranked[0].name} at ${Math.round(res.ranked[0].p * 100)}%.`
+      : `${Math.round(res.ranked[0].p * 100)}% sure.`;
+    $('rows').innerHTML = res.ranked.map((r, i) => `<div class="row${i === 0 ? ' top' : ''}"><span>${r.name}</span><span class="track"><span class="fill" style="width:${(r.p * 100).toFixed(1)}%"></span></span><span class="pct">${Math.round(r.p * 100)}%</span></div>`).join('');
+    $('result').classList.add('show');
+  }
+
+  const input = $('file'), drop = $('drop');
+  input.addEventListener('change', () => { handle(input.files[0]); input.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => handle(e.dataTransfer.files[0]));
+})();
+</script>
+</body>
+</html>
